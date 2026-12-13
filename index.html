@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json" />
+  <title>FitTrack Pro — Renpho & Nutrition</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 85px; line-height: 1.5; }
+    header { padding: 18px 20px; background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 10; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 1.2rem; font-weight: 700; color: var(--accent); }
+    .lang-toggle { background: var(--card); color: var(--text); border: 1px solid #334155; padding: 6px 10px; border-radius: 8px; font-size: 0.85rem; }
+    main { padding: 16px; max-width: 600px; margin: 0 auto; }
+    .tab-content { display: none; animation: fadeIn 0.2s ease; }
+    .tab-content.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; border: 1px solid #334155; }
+    .card h2 { font-size: 1rem; margin-bottom: 12px; color: var(--text); display: flex; justify-content: space-between; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-box { background: var(--bg); padding: 12px; border-radius: 10px; text-align: center; }
+    .stat-val { font-size: 1.35rem; font-weight: 700; color: var(--accent); }
+    .stat-lbl { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    input, select, textarea { width: 100%; padding: 10px 12px; margin-bottom: 10px; border-radius: 10px; border: 1px solid #334155; background: var(--bg); color: var(--text); font-size: 0.95rem; }
+    button.btn { width: 100%; padding: 12px; border: none; border-radius: 10px; font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: 0.15s; margin-bottom: 8px; }
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-success { background: var(--success); color: #0f172a; }
+    .btn-outline { background: transparent; border: 1px solid var(--accent); color: var(--accent); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .timer-display { font-size: 2.5rem; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; margin: 10px 0; color: var(--success); }
+    canvas { width: 100%; height: 180px; background: var(--bg); border-radius: 10px; margin-top: 8px; }
+    .list-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #334155; font-size: 0.9rem; }
+    .list-item:last-child { border-bottom: none; }
+    .badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 99px; background: #334155; color: var(--accent); }
+    nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--card); border-top: 1px solid #334155; display: flex; justify-content: space-around; padding: 8px 0; z-index: 20; }
+    nav button { background: none; border: none; color: var(--muted); font-size: 0.75rem; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; flex: 1; }
+    nav button.active { color: var(--accent); font-weight: 600; }
+    nav span.icon { font-size: 1.2rem; }
+    .status-msg { font-size: 0.85rem; color: var(--warning); margin-top: 6px; }
+  </style>
+</head>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
+</script>
+
+<body>
+
+<header>
+  <h1>FitTrack Pro</h1>
+  <select id="langSelect" class="lang-toggle">
+    <option value="fr">FR</option>
+    <option value="en">EN</option>
+  </select>
+</header>
+
+<main>
+  <!-- TAB 1: DASHBOARD & RENPHO -->
+  <section id="tab-scale" class="tab-content active">
+    <div class="card">
+      <h2 data-i18n="scaleTitle">Balance Renpho (Bluetooth & CSV)</h2>
+      <div class="grid-2" style="margin-bottom: 12px;">
+        <div class="stat-box">
+          <div class="stat-val" id="dispWeight">-- kg</div>
+          <div class="stat-lbl" data-i18n="weight">Poids</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="dispFat">-- %</div>
+          <div class="stat-lbl" data-i18n="bodyFat">Masse Grasse</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="dispMuscle">-- kg</div>
+          <div class="stat-lbl" data-i18n="muscle">Muscle</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="dispBmi">--</div>
+          <div class="stat-lbl">IMC / BMI</div>
+        </div>
+      </div>
+      <button id="btnBleConnect" class="btn btn-primary" data-i18n="bleBtn">Connecter Balance Bluetooth</button>
+      <div id="bleStatus" class="status-msg"></div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="manualOrCsv">Saisie Manuelle ou Import CSV Renpho</h2>
+      <div class="grid-2">
+        <input type="number" step="0.1" id="inWeight" placeholder="Poids (kg)" />
+        <input type="number" step="0.1" id="inFat" placeholder="Gras (%)" />
+      </div>
+      <button id="btnSaveWeight" class="btn btn-success" data-i18n="saveEntry">Enregistrer la pesée</button>
+      <hr style="border-color:#334155; margin: 12px 0;" />
+      <label style="font-size:0.85rem; color:var(--muted); display:block; margin-bottom:6px;" data-i18n="csvLabel">Importer l'historique CSV Renpho :</label>
+      <input type="file" id="csvFileInput" accept=".csv" />
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="progressChart">Évolution du Poids</h2>
+      <canvas id="weightChart" width="500" height="180"></canvas>
+    </div>
+  </section>
+
+  <!-- TAB 2: NUTRITION & AI PARSER -->
+  <section id="tab-food" class="tab-content">
+    <div class="card">
+      <h2 data-i18n="dailyMacros">Objectif Journalier</h2>
+      <div class="grid-2">
+        <div class="stat-box">
+          <div class="stat-val" id="dispKcal">0 kcal</div>
+          <div class="stat-lbl">Calories</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="dispProt">0 g</div>
+          <div class="stat-lbl" data-i18n="protein">Protéines</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="quickAddMeal">Ajout Rapide (Texte / Voix / Photo)</h2>
+      <textarea id="mealPrompt" rows="2" placeholder="Ex: 200g poulet grillé, 150g riz basmati et 1 avocat..."></textarea>
+      <div class="grid-2">
+        <button id="btnVoiceMeal" class="btn btn-outline">🎤 Dicter</button>
+        <button id="btnParseMeal" class="btn btn-primary">Analyser & Ajouter</button>
+      </div>
+      <label style="font-size:0.85rem; color:var(--muted); display:block; margin-top:8px;">Ou estimer depuis une photo de repas :</label>
+      <input type="file" id="mealPhotoInput" accept="image/*" capture="environment" />
+      <div id="photoPreviewMsg" class="status-msg"></div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="todayMeals">Repas d'aujourd'hui</h2>
+      <div id="mealList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: WORKOUT & TIMER -->
+  <section id="tab-workout" class="tab-content">
+    <div class="card">
+      <h2 data-i18n="restTimer">Chronomètre de Repos</h2>
+      <div class="timer-display" id="timerDisplay">01:30</div>
+      <div class="grid-2">
+        <button class="btn btn-outline" onclick="setTimer(60)">60s</button>
+        <button class="btn btn-outline" onclick="setTimer(90)">90s</button>
+        <button class="btn btn-success" id="btnStartTimer">Démarrer</button>
+        <button class="btn btn-danger" id="btnResetTimer">Réinitialiser</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="logExercise">Journal d'Entraînement</h2>
+      <input type="text" id="exName" placeholder="Exercice (ex: Développé couché)" />
+      <div class="grid-2">
+        <input type="number" id="exSets" placeholder="Séries" />
+        <input type="number" id="exReps" placeholder="Répétitions" />
+      </div>
+      <button id="btnAddEx" class="btn btn-primary">Ajouter l'exercice</button>
+      <div id="exList" style="margin-top:10px;"></div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="active" data-target="tab-scale"><span class="icon">⚖️</span><span data-i18n="navScale">Balance</span></button>
+  <button data-target="tab-food"><span class="icon">🥗</span><span data-i18n="navFood">Nutrition</span></button>
+  <button data-target="tab-workout"><span class="icon">⏱️</span><span data-i18n="navWorkout">Training</span></button>
+</nav>
+
+<script src="app.js"></script>
+</body>
+</html>
